@@ -119,6 +119,7 @@ _DocumentRole? _roleFor(String path) {
     'docs/production-readiness-investigation-2026-09-09.md',
     'docs/issue-596-finish-plan.md',
     'docs/local-save-migration.md',
+    'docs/prd-friends-system.md',
     'docs/prd-target-container-migration.md',
     'docs/prd-shadcn-ui-reset.md',
     'docs/observability-interaction-coverage.md',

@@ -4,11 +4,11 @@
 
 | Field | Value |
 |---|---|
-| Status | **Approved** (PRD) — Jeremy approved via Plannotator review 2026-12-21; ADR 0015 accepted. Implementation awaits a human-approved Outcome Contract issue |
+| Status | **Approved** (PRD) — Jeremy approved via Plannotator review 2026-12-21; ADR 0015 accepted. Outcome Contract #617 approved 2026-12-21. **Implementation Blocked** at stop condition R-3: Item authority is still the server item tables, so the Outbox-in-checkpoint design cannot hold Items yet |
 | Owner / authority | Jeremy (product owner). Authority chain per `AGENTS.md:12` and `docs/INDEX.md:11-25`: explicit human instruction + approved GitHub Issue Outcome Contract → `CONTEXT.md` → accepted `docs/adr/` → `.agents/constraints.md` |
 | Implementation authorization | **None.** ADR 0003 requires a human-approved Outcome Contract issue before any non-trivial work. Registered `CURRENT-SCOPED` in `docs/INDEX.md` |
 | Created | 2026-12-21T18:51-04:00 |
-| Updated | 2026-12-21T18:58-04:00 |
+| Updated | 2026-12-21T19:04-04:00 |
 | Topic | Sky-inspired, privacy-first, asynchronous friends system for EarthNova |
 | Repository revision inspected | `b24096bf` (`main`) plus uncommitted round-2 edits to `CONTEXT.md` (sha256 `e73356b2b1333365…`), ADR 0013 (`5a752f6ec0451c57…`), ADR 0014 (`44405a9b2e3d9939…`) |
 | History limitations | Full conversation for this session available. No saved Design Brief exists (`docs/design/` has no friends brief). Earlier social intent exists only as unreviewed historical diagrams (`docs/diagrams/problem/e-share-world.mmd`, status "NEEDS HUMAN REVIEW") |
@@ -224,7 +224,7 @@ Independent ownership: Phase 2–4 (server, migrations) and Phase 5.1–5.2, 5.5
 |---|---|---|---|---|---|
 | R-1 Progression rule change could allow Item deletion | Item loss/dupe | `owned_item_removed` today (migration 106 `:109`) | Item may leave only with a processed Outbox action in same transaction; scenario tests | Impl | Phase 1 |
 | R-2 No runtime DB test harness | Unproven SQL behavior | Tests are static text (`test/database/whole_save_checkpoint_migration_test.dart:8`) | Phase 2.0 harness | Impl | Phases 2–4 |
-| R-3 Checkpoint gate cutover state | Outbox depends on accepted checkpoints | Comment "before this generic checkpoint gate is enabled for cutover" (migration 106 `:131-132`) — Unverified whether enforced in prod | Verify read-only before Phase 3 | Impl | Phase 3 |
+| R-3 Checkpoint gate cutover state | Outbox depends on the save owning Items | **Verified 2026-12-21: not cut over.** Pack is read from the server via `fetch_v3_pack_items` (`lib/main.dart:159-161`, `lib/features/pack/data/repositories/supabase_pack_repository.dart:94`); the local save's `pack` is a projection written from the working set (`lib/app/readiness/client_working_set.dart:79-91`); checkpoints upload (`lib/app/readiness/app_readiness.dart:401`) but do not own Items; `docs/local-save-migration.md:3` says production cutover prepared but not deployed and rollout step 4 (cut direct mutation grants) is pending (`:59`) | Decision needed: complete local-save cutover first, or supersede ADR 0015 with a server-authoritative Item move | Jeremy | **Yes — Phases 1, 3, 5.2** |
 | R-4 Save schema bump | Old clients | `currentPlayerSaveSchema = 1` (`player_save.dart:5`) | Server accepts v1 and v2 during rollout | Impl | Phase 1 |
 | R-5 Free text deferred | Feature gap | ADR 0014 | Step 5 locked (FR-19) | Jeremy | No |
 | U-1 Final confirmation of round-2 summary and ADR 0015 | Authority | Resolved: "execute next steps" + Plannotator approval | — | Jeremy | No |
@@ -271,6 +271,8 @@ All entries 2026-12-21 (exact minutes not recorded), source: this Claude Code se
 | 28 | Invalid Outbox action bounces, save accepted; Friend views use last accepted save | Never strand progress | C | Reject-whole-save option |
 | 29 | Round-2 summary + ADR 0015 presented; Jeremy invoked `/prd` | — | Superseded by #30 | — |
 | 30 | Jeremy: "execute next steps" (write ADR 0015, ship docs, draft Outcome Contract issue); PRD approved in Plannotator review (👍 on Phase 0.1). PRD moved from gitignored `.agents/discovery/` to `docs/prd-friends-system.md` so it can be committed | Authorizes docs and issue draft, not implementation | C | #29 pending state |
+| 31 | Jeremy: "approved, execute the prd"; Outcome Contract #617 marked approved with defaults (Nickname in save, cap 100, 8-char Crockford base32 address) | Authorizes implementation within #617 scope | C | — |
+| 32 | Pre-implementation R-3 check found Item authority still server-side; stop condition in #617 triggered; implementation paused pending decision | #617 stop condition | **Pending** | — |
 
 ## 8. Work log
 
@@ -280,6 +282,7 @@ All entries 2026-12-21 (exact minutes not recorded), source: this Claude Code se
 | 2026-12-21 (undated within day) | Claude + Jeremy | Grilling session 2, glossary updates (uncommitted) | Local edits | `git status`: `M CONTEXT.md`, ADR 0013, ADR 0014 | source-observed |
 | 2026-12-21T18:51-04:00 | Claude | `/prd` invocation: inspected save core, migration 106, Home slice, tests, authority docs; wrote this PRD | PRD written; no implementation | This file | source-observed |
 | 2026-12-21T18:58-04:00 | Claude | Wrote ADR 0015; Jeremy approved PRD in Plannotator (Brave); moved PRD to `docs/` | ADR Accepted, PRD Approved | ADR 0015 file, Plannotator decision `approved` | source-observed |
+| 2026-12-21T19:04-04:00 | Claude | Issue #617 approval recorded; PR #616 Test failed on docs authority contract (PRD unregistered in `test/documentation/authority_contract_test.dart`), fixed; R-3 verified not cut over; implementation stopped | Blocked on decision | CI run 50919888626, files cited in R-3 | source-observed |
 
 ## 9. Sources and coverage check
 
