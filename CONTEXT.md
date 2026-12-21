@@ -103,7 +103,7 @@ A durable, player-scoped knowledge milestone recorded the first time the Player 
 _Avoid_: Exploration, Encounter, first acquisition, every identification
 
 **Identification**:
-The process that reveals which stable Base Item generated an Item and resolves each Variable Property Selector from the Item’s exact Base Item Version, permanently flattening the selected Property Values into the Item. The rule is derived: an Item needs Identification exactly when its stable Base Item has not yet been Discovered by the Player **or** its Base Item Version defines one or more Variable Properties. The first Identification records Discovery against the stable Base Item identity and rolls any Property Values. After Discovery, later Items whose Base Item Version has no Variable Properties are automatically identified; every later Item whose Version has Variable Properties still requires Identification so its values can be selected. Every Item that completes Identification—automatic or explicit—in a Discipline-mapped Item Category grants normal XP to that Discipline; Food and Orb Identification grants no Discipline XP. Identification runs once and never reruns its Selectors.
+The process that reveals which stable Base Item generated an Item and resolves each Variable Property Selector from the Item’s exact Base Item Version, permanently flattening the selected Property Values into the Item. The rule is derived: an Item needs Identification exactly when its stable Base Item has not yet been Discovered by the Player **or** its Base Item Version defines one or more Variable Properties. The first Identification records Discovery against the stable Base Item identity and rolls any Property Values. After Discovery, later Items whose Base Item Version has no Variable Properties are automatically identified; every later Item whose Version has Variable Properties still requires Identification so its values can be selected. Every Item that completes Identification—automatic or explicit—in a Discipline-mapped Item Category grants normal XP to that Discipline; Food and Orb Identification grants no Discipline XP. Identification runs once and never reruns its Selectors. Species knowledge belongs to the Player, not the Item: Identification is performed by the Item's Keeper, Property Values are selected only the first time any Keeper identifies the Item, and a later Keeper who has not Discovered its Base Item sees it as unidentified until they identify it, which records their own Discovery and grants their XP without selecting Property Values again.
 _Avoid_: Discovery as a synonym; latest Base Item Version lookup; rolling Property Values before Identification; recomputing or rerolling values after Identification; configurable requires-identification flag
 
 **Index**:
@@ -275,7 +275,7 @@ The only Mail a Player can send to a non-Friend's Mailbox Address; it carries no
 _Avoid_: friend invite outside Mail, instant add
 
 **Kindred Orb**:
-An Orb Type that a Friend may give once per UTC day and that a Player spends to propose the next Friendship Step. Kindred Orbs come only from Friends, are ordinary Pack Items spendable on any Friendship, and are refunded when a proposed Friendship Step is declined or expires.
+An Orb Type that a Friend may give once per UTC day and that a Player spends to propose the next Friendship Step. Kindred Orbs come only from Friends, are ordinary Pack Items spendable on any Friendship, are refunded when a proposed Friendship Step is declined or expires, and are consumed when it is accepted.
 _Avoid_: Candle, Heart, friendship points, exploration drop
 
 **Mailbox**:
@@ -294,8 +294,16 @@ _Avoid_: Trade, Trade Proposal, buy, sell, market, auction, counter-offer
 The Home Module holding Items a Player offers Friends for exchange, following the zoo and museum practice of exchanging animals and specimens between keepers. Items placed in Exchange Holding leave Pack until withdrawn or exchanged.
 _Avoid_: shop, stall, Trade Shelf, store, market
 
+**Finder**:
+The Player who first acquired an Item. An Item's Finder never changes, even after the Item is exchanged or given away.
+_Avoid_: owner as a synonym for Finder, original owner
+
+**Keeper**:
+The Player who currently holds an Item. An Item's Keeper is its Finder until the Item is given or exchanged to a Friend; the Item keeps its identity and history when its Keeper changes.
+_Avoid_: owner, new Item for the receiver, ownership transfer that rewrites history
+
 **Item Location**:
-The one place an Item is at any moment: Pack, Outbox, Exchange Holding, or a Mail in transit. An Item is never in two places at once.
+The one place an Item is at any moment within its Keeper's custody: Pack, Outbox, Exchange Holding, or a Mail in transit. An Item is never in two places at once.
 _Avoid_: Items listed by reference, duplicate holdings
 
 **Friendship Step**:
