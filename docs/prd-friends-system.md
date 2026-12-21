@@ -180,9 +180,9 @@ Exit: v2 saves round-trip local → checkpoint → fresh runtime restore (rule `
 ### Phase 2 — Social schema and Mailbox Address
 | # | Step | Reqs | Verification |
 |---|---|---|---|
-| 2.0 | Establish a local Supabase SQL scenario harness (`supabase start` + `supabase db reset` + scripted RPC calls as two auth users). None exists today; current DB tests are static text checks | all server | Harness runs AS-1 skeleton locally |
-| 2.1 | Migration 109: `mailbox_addresses` (unique code, player, active, retired_at), `friendships` (canonical ordered pair, step 0–5, status, timestamps), `mail` (+ status history), `blocks`; RLS on; revoke `anon`/`authenticated` | NFR-4,9,10 | Static test asserts RLS + revokes; harness: authenticated user cannot `select` tables |
-| 2.2 | RPCs `get_my_mailbox_address()`, `regenerate_mailbox_address()` (security definer, actor from `auth.uid()`) | FR-1 | Harness: regenerate retires old; old code no longer resolves |
+| 2.0 | Local Supabase scenario harness: pgTAP files in `supabase/tests/` run by `supabase test db` against a database with every migration applied; CI job `Database scenarios` in `.github/workflows/ci.yml` — **done** | all server | `supabase test db` passes locally |
+| 2.1 | Migration 109 `supabase/migrations/109_friends_social_schema.sql`: `v3_mailbox_addresses`, `v3_friendships` (canonical pair, step, ended_at history), `v3_blocks`, `v3_mail` (status, posted/resolved timestamps, UTC orb day, idempotent `outbox_action_id`); RLS on; no `anon`/`authenticated` grants — **done** | NFR-4,9,10 | `supabase/tests/friends_social_schema_test.sql` (14 assertions) passes |
+| 2.2 | RPCs `get_my_mailbox_address()`, `regenerate_mailbox_address()` (security definer, actor from `auth.uid()`) — **done** | FR-1 | Same pgTAP file: format, idempotent read, regenerate retires old, one active per Player, anon denied |
 
 ### Phase 3 — Outbox processing in checkpoint acceptance
 | # | Step | Reqs | Verification |
@@ -203,7 +203,7 @@ Exit: v2 saves round-trip local → checkpoint → fresh runtime restore (rule `
 ### Phase 5 — Client friends slice
 | # | Step | Reqs | Verification |
 |---|---|---|---|
-| 5.1 | `lib/features/friends/domain`: Friendship, Mail, OutboxAction, StepLadder (costs 2/3/5/8/13) | FR-9 | Unit tests |
+| 5.1 | `lib/features/friends/domain/entities/friendship.dart`: `FriendshipStep` ladder (2/3/5/8/13, Step 5 unreleased), `Friendship`, `MailKind`, `MailStatus`, `canSendMail`, `friendCap` — **done** (Outbox action type waits on R-3 decision) | FR-2,5,9,17,19 | `test/features/friends/domain/friendship_test.dart` passes |
 | 5.2 | Application: Outbox commands (send, accept, decline, place/withdraw Exchange Holding) as atomic local save edits | NFR-1,2 | Unit tests: Item never in two places |
 | 5.3 | `reconcile` dispatch: delivery effect `kind` → friends reducer (grant Items with receipt evidence, return Items, Friendship updates) | NFR-5 | `test/app/save/checkpoint_sync_coordinator_test.dart` extension |
 | 5.4 | Data: Supabase gateway for projections and Mailbox Address | FR-1,12,14 | Fake-gateway tests |
@@ -273,6 +273,7 @@ All entries 2026-12-21 (exact minutes not recorded), source: this Claude Code se
 | 30 | Jeremy: "execute next steps" (write ADR 0015, ship docs, draft Outcome Contract issue); PRD approved in Plannotator review (👍 on Phase 0.1). PRD moved from gitignored `.agents/discovery/` to `docs/prd-friends-system.md` so it can be committed | Authorizes docs and issue draft, not implementation | C | #29 pending state |
 | 31 | Jeremy: "approved, execute the prd"; Outcome Contract #617 marked approved with defaults (Nickname in save, cap 100, 8-char Crockford base32 address) | Authorizes implementation within #617 scope | C | — |
 | 32 | Pre-implementation R-3 check found Item authority still server-side; stop condition in #617 triggered; implementation paused pending decision | #617 stop condition | **Pending** | — |
+| 33 | Jeremy did not yet choose an Item-movement option ("i don't understand the tradeoffs"); approved building decision-independent parts now | Keep progress while decision is explained | C | — |
 
 ## 8. Work log
 
@@ -283,6 +284,7 @@ All entries 2026-12-21 (exact minutes not recorded), source: this Claude Code se
 | 2026-12-21T18:51-04:00 | Claude | `/prd` invocation: inspected save core, migration 106, Home slice, tests, authority docs; wrote this PRD | PRD written; no implementation | This file | source-observed |
 | 2026-12-21T18:58-04:00 | Claude | Wrote ADR 0015; Jeremy approved PRD in Plannotator (Brave); moved PRD to `docs/` | ADR Accepted, PRD Approved | ADR 0015 file, Plannotator decision `approved` | source-observed |
 | 2026-12-21T19:04-04:00 | Claude | Issue #617 approval recorded; PR #616 Test failed on docs authority contract (PRD unregistered in `test/documentation/authority_contract_test.dart`), fixed; R-3 verified not cut over; implementation stopped | Blocked on decision | CI run 50919888626, files cited in R-3 | source-observed |
+| 2026-12-21T19:10-04:00 | Claude | Jeremy authorized decision-independent work. Implemented Phase 2.0–2.2 and 5.1 on `feat/friends-system`; `supabase test db` 14/14, friends + save + documentation Flutter tests pass, `flutter analyze` clean, EAC no diagnostics. pgTAP `throws_ok` as `anon` segfaulted local Postgres 17.6; replaced with `has_function_privilege` check | Phase 2 and 5.1 done locally; Item-movement phases still blocked | Branch `feat/friends-system` | source-observed |
 
 ## 9. Sources and coverage check
 
