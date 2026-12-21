@@ -1,7 +1,7 @@
 -- Friends Outbox, Custody and Mail lifecycle scenarios
 -- (docs/prd-friends-system.md AS-1..AS-10). Run: supabase test db
 begin;
-select plan(34);
+select plan(35);
 
 -- Players A, B, C (C collects 100 Friends for the cap scenario), D.
 insert into auth.users (id, aud, role, email) values
@@ -137,6 +137,18 @@ select ok(
   (select step = 1 from public.v3_friendships where id = (select value::uuid from ids where name = 'ab'))
   and jsonb_array_length(pg_temp.pack('00000000-0000-4000-8000-0000000000a1')) = 0,
   'accepted Step unlocks Step 1 and consumes the Orbs');
+
+-- Item Mail stays off until Phase 1.3 ships.
+insert into ids values ('gate', pg_temp.mint('00000000-0000-4000-8000-0000000000b1', 1)->>0);
+update public.v3_friendships set step = 3 where id = (select value::uuid from ids where name = 'ab');
+select is(
+  pg_temp.submit('00000000-0000-4000-8000-0000000000b1', jsonb_build_object(
+    'id', gen_random_uuid(), 'type', 'send', 'kind', 'letter', 'friendshipId', (select value from ids where name = 'ab'),
+    'offeredItems', jsonb_build_array((select value from ids where name = 'gate'))))->>'reason',
+  'not_yet_available', 'Item Mail bounces while Keeper Identification is unreleased');
+-- The remaining scenarios exercise Item Mail as it will behave once enabled.
+create or replace function public.v3_friends_item_mail_enabled()
+returns boolean language sql immutable set search_path = '' as $$ select true $$;
 
 -- AS-5: Exchange fails when the requested Item left Exchange Holding.
 update public.v3_friendships set step = 3 where id = (select value::uuid from ids where name = 'ab');

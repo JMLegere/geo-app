@@ -66,6 +66,12 @@ returns text[] language sql immutable set search_path = '' as $$
   ]::text[];
 $$;
 
+-- Moving Items between Players stays off until Keeper-aware examination and
+-- Identification ship (docs/prd-friends-system.md Phase 1.3, R-8). Flip by
+-- replacing this function in that migration.
+create or replace function public.v3_friends_item_mail_enabled()
+returns boolean language sql immutable set search_path = '' as $$ select false $$;
+
 create or replace function public.v3_item_keeper(p_item uuid)
 returns table (keeper_id uuid, location text) language sql stable set search_path = '' as $$
   select coalesce(c.keeper_id, i.user_id), coalesce(c.location, 'pack')
@@ -243,6 +249,10 @@ begin
     end case;
   end if;
 
+  if (jsonb_array_length(offered) > 0 or kind = 'exchange_proposal')
+     and not public.v3_friends_item_mail_enabled() then
+    return '{"status":"bounced","reason":"not_yet_available"}';
+  end if;
   if not public.v3_items_held(offered, actor, 'pack') then
     return '{"status":"bounced","reason":"invalid"}';
   end if;
@@ -472,7 +482,7 @@ end;
 $schedule_mail_expiry$;
 
 revoke all on function
-  public.v3_curated_emoji(), public.v3_item_keeper(uuid),
+  public.v3_curated_emoji(), public.v3_friends_item_mail_enabled(), public.v3_item_keeper(uuid),
   public.v3_set_custody(uuid, uuid, text, uuid), public.v3_items_held(jsonb, uuid, text, text),
   public.v3_move_items(jsonb, uuid, text, uuid), public.v3_active_friendship(uuid, uuid),
   public.v3_friend_count(uuid), public.v3_return_mail(uuid, text, text),
