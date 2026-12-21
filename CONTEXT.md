@@ -249,3 +249,55 @@ _Avoid_: Feature in domain or player-facing language
 **Town**:
 The player-facing index of Venues, Villagers, and Services known to the Player. Town is not a persistent world entity or an alias for a City.
 _Avoid_: Town as a geographic container, Place
+
+**Friendship**:
+A mutual, earned relationship between two Players that deepens through consented steps, each unlocking a new way for the two Players to interact. Friendship progresses asynchronously and never reveals either Player's live location.
+_Avoid_: Follow, Contact, Buddy, one-click add, live location sharing
+
+**Friend**:
+The other Player in a Friendship, as seen from one side. A Friend is shown only by the private Nickname the viewing Player assigned; Players have no public username.
+_Avoid_: Follower, Contact, public handle
+
+**Nickname**:
+A private name one Player assigns to a Friend, visible only to the Player who assigned it.
+_Avoid_: Username, display name, handle
+
+**Trace**:
+An anonymous asynchronous mark a Player deliberately leaves in a Cell, carrying a preset gesture and optionally one small Item gift, which a later visitor may answer. Traces are the way strangers meet; they carry no free text and reveal no live location.
+_Avoid_: Message, post, live presence, pin
+
+**Friend Code**:
+A shareable code that lets two Players who already know each other start a Friendship without meeting through a Trace.
+_Avoid_: Invite as a Trace, username search
+
+**Kindred Orb**:
+An Orb Type that a Friend may give once per day and that a Player spends to propose the next Friendship Step. Kindred Orbs come only from Friends, are ordinary Pack Items spendable on any Friendship, and are refunded when a proposed Friendship Step is declined or expires.
+_Avoid_: Candle, Heart, friendship points, exploration drop
+
+**Mailbox**:
+The Home Module where every delivery from a Friend arrives, including Mail and daily Kindred Orbs. Every Home has one Mailbox.
+_Avoid_: Inbox, notifications, Friend screen as delivery point
+
+**Mail**:
+One asynchronous delivery from a Player to a Friend's Mailbox, carrying an optional letter and optional attached Items from the sender's Pack. A letter holds emoji until the Friendship unlocks free text. A Mail that also requests Items in return is a Trade Proposal. Mail takes effect only when the receiver accepts it; attached Items leave the sender's Pack on sending and return to the sender if the Mail is declined or not accepted within 7 days.
+_Avoid_: Gift, Letter, Message as separate kinds; Whisper, live chat
+
+**Trade Proposal**:
+A Mail that offers attached Items and requests specific Items from the receiving Friend's Pack; the exchange completes only if the receiver accepts.
+_Avoid_: Trade offer outside Mail, auction, marketplace
+
+**Friendship Step**:
+One rung of the single fixed ladder every Friendship climbs, unlocked for both Friends when one proposes it with Kindred Orbs and the other accepts. In order, the Steps unlock emoji letters, attached Items, Trade Proposals, Home Visits, and free-text letters.
+_Avoid_: Friendship Level as XP, branching tree, one-sided unlock
+
+**Home Visit**:
+A Friend's read-only view of another Player's Home as last published. A Home Visit never reveals the Home's real-world position, Cell, or District.
+_Avoid_: live visit, co-presence, Home location sharing
+
+**Unfriend**:
+Ending a Friendship silently; all Friendship Steps are forfeited and the other Player is not notified.
+_Avoid_: pause, archive, restorable Friendship
+
+**Block**:
+Unfriending a Player and preventing all future Friendship, Mail, and Friend Code contact from them.
+_Avoid_: mute, temporary block
