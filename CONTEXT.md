@@ -103,7 +103,7 @@ A durable, player-scoped knowledge milestone recorded the first time the Player 
 _Avoid_: Exploration, Encounter, first acquisition, every identification
 
 **Identification**:
-The process that reveals which stable Base Item generated an Item and resolves each Variable Property Selector from the Item’s exact Base Item Version, permanently flattening the selected Property Values into the Item. The rule is derived: an Item needs Identification exactly when its stable Base Item has not yet been Discovered by the Player **or** its Base Item Version defines one or more Variable Properties. The first Identification records Discovery against the stable Base Item identity and rolls any Property Values. After Discovery, later Items whose Base Item Version has no Variable Properties are automatically identified; every later Item whose Version has Variable Properties still requires Identification so its values can be selected. Every Item that completes Identification—automatic or explicit—in a Discipline-mapped Item Category grants normal XP to that Discipline; Food and Orb Identification grants no Discipline XP. Identification runs once and never reruns its Selectors. Species knowledge belongs to the Player, not the Item: Identification is performed by the Item's Keeper, Property Values are selected only the first time any Keeper identifies the Item, and a later Keeper who has not Discovered its Base Item sees it as unidentified until they identify it, which records their own Discovery and grants their XP without selecting Property Values again.
+The process that reveals which stable Base Item generated an Item and resolves each Variable Property Selector from the Item’s exact Base Item Version, permanently flattening the selected Property Values into the Item. The rule is derived: an Item needs Identification exactly when its stable Base Item has not yet been Discovered by the Player **or** its Base Item Version defines one or more Variable Properties. The first Identification records Discovery against the stable Base Item identity and rolls any Property Values. After Discovery, later Items whose Base Item Version has no Variable Properties are automatically identified; every later Item whose Version has Variable Properties still requires Identification so its values can be selected. Every Item that completes Identification—automatic or explicit—in a Discipline-mapped Item Category grants normal XP to that Discipline; Food and Orb Identification grants no Discipline XP. Identification runs once and never reruns its Selectors.
 _Avoid_: Discovery as a synonym; latest Base Item Version lookup; rolling Property Values before Identification; recomputing or rerolling values after Identification; configurable requires-identification flag
 
 **Index**:
@@ -249,79 +249,3 @@ _Avoid_: Feature in domain or player-facing language
 **Town**:
 The player-facing index of Venues, Villagers, and Services known to the Player. Town is not a persistent world entity or an alias for a City.
 _Avoid_: Town as a geographic container, Place
-
-**Friendship**:
-A mutual, earned relationship between two Players that deepens through consented steps, each unlocking a new way for the two Players to interact. Friendship progresses asynchronously and never reveals either Player's live location.
-_Avoid_: Follow, Contact, Buddy, one-click add, live location sharing
-
-**Friend**:
-The other Player in a Friendship, as seen from one side. A Friend is shown only by the private Nickname the viewing Player assigned; Players have no public username.
-_Avoid_: Follower, Contact, public handle
-
-**Nickname**:
-A private name one Player assigns to a Friend, visible only to the Player who assigned it.
-_Avoid_: Username, display name, handle
-
-**Trace**:
-An anonymous asynchronous mark a Player deliberately leaves in a Cell, carrying a preset gesture and optionally one small Item gift, which a later visitor may answer. Traces are the way strangers meet; they carry no free text and reveal no live location.
-_Avoid_: Message, post, live presence, pin
-
-**Mailbox Address**:
-A Player's shareable address for their Mailbox, which the Player may regenerate at any time to retire the old one. Knowing a Mailbox Address is the only way a non-Friend can reach a Player.
-_Avoid_: Friend Code, username, invite link, username search
-
-**Friend Request**:
-The only Mail a Player can send to a non-Friend's Mailbox Address; it carries no letter or Items, and accepting it forms a Friendship.
-_Avoid_: friend invite outside Mail, instant add
-
-**Kindred Orb**:
-An Orb Type that a Friend may give once per UTC day and that a Player spends to propose the next Friendship Step. Kindred Orbs come only from Friends, are ordinary Pack Items spendable on any Friendship, are refunded when a proposed Friendship Step is declined or expires, and are consumed when it is accepted.
-_Avoid_: Candle, Heart, friendship points, exploration drop
-
-**Mailbox**:
-The Home Module where every delivery from a Friend arrives, including Mail and daily Kindred Orbs. Every Home has one Mailbox.
-_Avoid_: Inbox, notifications, Friend screen as delivery point
-
-**Mail**:
-One asynchronous delivery from a Player to a Friend's Mailbox, carrying an optional letter and optional attached Items from the sender's Pack. A letter holds emoji from a curated EarthNova set until the Friendship unlocks free text. A Mail that also requests Items in return is an Exchange Proposal. Mail takes effect only when the receiver accepts it; attached Items leave the sender's Pack on sending and return to the sender if the Mail is declined, not accepted within 7 days, or undeliverable when its save is accepted. An undeliverable Mail is returned without revealing whether the receiver unfriended or blocked the sender.
-_Avoid_: Gift, Letter, Message as separate kinds; Whisper, live chat
-
-**Exchange Proposal**:
-A Mail that offers attached Items and requests specific Items from the receiving Friend's Exchange Holding. The proposal cannot be changed once sent; the receiver sees the exact final swap and may only accept or decline, and the exchange completes only if every requested Item is still in that Exchange Holding at acceptance.
-_Avoid_: Trade, Trade Proposal, buy, sell, market, auction, counter-offer
-
-**Exchange Holding**:
-The Home Module holding Items a Player offers Friends for exchange, following the zoo and museum practice of exchanging animals and specimens between keepers. Items placed in Exchange Holding leave Pack until withdrawn or exchanged.
-_Avoid_: shop, stall, Trade Shelf, store, market
-
-**Finder**:
-The Player who first acquired an Item. An Item's Finder never changes, even after the Item is exchanged or given away.
-_Avoid_: owner as a synonym for Finder, original owner
-
-**Keeper**:
-The Player who currently holds an Item. An Item's Keeper is its Finder until the Item is given or exchanged to a Friend; the Item keeps its identity and history when its Keeper changes.
-_Avoid_: owner, new Item for the receiver, ownership transfer that rewrites history
-
-**Item Location**:
-The one place an Item is at any moment within its Keeper's custody: Pack, Outbox, Exchange Holding, or a Mail in transit. An Item is never in two places at once.
-_Avoid_: Items listed by reference, duplicate holdings
-
-**Friendship Step**:
-One rung of the single fixed ladder every Friendship climbs, unlocked for both Friends when one proposes it with Kindred Orbs and the other accepts. In order, the Steps unlock emoji letters, attached Items, Exchange Proposals, Home Visits, and free-text letters.
-_Avoid_: Friendship Level as XP, branching tree, one-sided unlock
-
-**Home Visit**:
-A Friend's read-only view of another Player's Home as last published. A Home Visit never reveals the Home's real-world position, Cell, or District.
-_Avoid_: live visit, co-presence, Home location sharing
-
-**Unfriend**:
-Ending a Friendship silently; all Friendship Steps are forfeited and the other Player is not notified.
-_Avoid_: pause, archive, restorable Friendship
-
-**Block**:
-Unfriending a Player and preventing all future Mail, including Friend Requests, from them regardless of Mailbox Address.
-_Avoid_: mute, temporary block
-
-**Outbox**:
-The part of a Player Save holding Mailbox actions — sent Mail and replies accepting or declining received Mail — that the server has not yet accepted. Items committed by an Outbox action are no longer in Pack; each action takes effect when the save carrying it is accepted.
-_Avoid_: send queue outside the save, instant send, Items held in both Pack and Outbox
