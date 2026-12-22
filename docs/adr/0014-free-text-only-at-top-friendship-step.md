@@ -4,7 +4,7 @@
 - Date: 2026-12-21
 - Authority: friends-system design grilling, confirmed by Jeremy 2026-12-21
 
-Players communicate through Mail letters that carry only emoji until a Friendship reaches its final Friendship Step, which unlocks free-text letters. All free text passes an automated filter and offers report and Block, in the style of Old School RuneScape and Path of Exile whispers; the same rules apply to every age, with a minimum game age of 13. Placing free text last on a single fixed ladder (emoji letters, attached Items, Exchange Proposals, Home Visits, free-text letters), where each Step needs one Friend to spend Kindred Orbs and the other to accept, means open communication only exists between two Players who have both repeatedly consented.
+Players communicate through Mail letters that carry only emoji until a Friendship reaches its final Friendship Step, which unlocks free-text letters. All free text passes an automated filter and offers report and Block, in the style of Old School RuneScape and Path of Exile whispers; the same rules apply to every age, with a minimum game age of 13. Placing free text last on a single fixed ladder (emoji letters, attached Items, Trade Proposals, Home Visits, free-text letters), where each Step needs one Friend to spend Kindred Orbs and the other to accept, means open communication only exists between two Players who have both repeatedly consented.
 
 ## Considered Options
 

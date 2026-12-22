@@ -4,7 +4,7 @@
 - Date: 2026-12-21
 - Authority: friends-system design grilling, confirmed by Jeremy 2026-12-21
 
-EarthNova is a real-world location game that minors may play, so the social layer never transmits a Player's live or real-world location to another Player and gives Players no public username. Friends connect only by sending a Friend Request Mail to a Mailbox Address shared between people who already know each other; each Friend is shown only by a private Nickname. All Friend interaction is asynchronous Mail delivered to the Mailbox and processed as Shared Interactions, and a Home Visit shows a read-only published snapshot that never includes the Home's map position, Cell, or District.
+EarthNova is a real-world location game that minors may play, so the social layer never transmits a Player's live or real-world location to another Player and gives Players no public username. Friends connect only through Friend Codes exchanged by people who already know each other; each Friend is shown only by a private Nickname. All Friend interaction is asynchronous Mail delivered to the Mailbox and processed as Shared Interactions, and a Home Visit shows a read-only published snapshot that never includes the Home's map position, Cell, or District.
 
 ## Considered Options
 
