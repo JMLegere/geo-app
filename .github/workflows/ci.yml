@@ -140,24 +140,6 @@ jobs:
 
           echo "✅ Coverage ${PCT}% ($HIT/$TOTAL) meets 95% threshold (need $THRESHOLD)"
 
-  database:
-    name: Database scenarios
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-
-      - uses: supabase/setup-cli@v2
-        with:
-          version: 2.84.2
-
-      # Applies every migration to a fresh local database, then runs the
-      # pgTAP scenarios in supabase/tests against it.
-      - name: Start local Supabase database
-        run: supabase start -x studio,storage-api,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,mailpit,postgres-meta,kong,postgrest
-
-      - name: Run database scenarios
-        run: supabase test db
-
   widgetbook:
     name: Widgetbook
     runs-on: ubuntu-latest

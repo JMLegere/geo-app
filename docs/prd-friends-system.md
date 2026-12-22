@@ -76,7 +76,7 @@ Status: **C** = confirmed by Jeremy in grilling; **P** = proposed default by age
 | NFR-2 | All Mailbox actions (send, accept, decline) go into the save's Outbox and take effect only when the save carrying them is accepted (Outbox rides checkpoint upload) | C |
 | NFR-3 | An invalid Outbox action never rejects the save; the action bounces and Items return via delivery | C |
 | NFR-4 | Friendship, Mailbox Address, Mail, and Block state are server-owned shared-world state, never Player Save content (ADR 0012) | C |
-| NFR-5 | ~~Pack changes reach a save only through Shared Interaction deliveries~~ Superseded 2026-12-21 by ADR 0015 amendment: Items are server-authoritative via Custody; clients refetch Pack | Superseded |
+| NFR-5 | Pack changes from friends features reach a save only through Shared Interaction deliveries with receipts | C |
 | NFR-6 | Processing runs in Postgres (transactional RPCs + `pg_cron` expiry); no new runtime | C |
 | NFR-7 | No live or real-world location and no public identity reach another Player (ADR 0013) | C |
 | NFR-8 | Nickname and Exchange Holding contents are Player-owned and live in the Player Save | P |
@@ -169,44 +169,41 @@ Every phase requires an approved Outcome Contract issue (ADR 0003). TDD per `.ag
 | 0.3 | Create Outcome Contract issue(s) from §3 and §5; snapshot into branch plan | all | Issue has human approval label | Jeremy |
 | 0.4 | Resolve U-1…U-6 (§6) | — | Answers recorded in ledger | Jeremy |
 
-### Phase 1 — Custody and Keeper-aware Items (revised 2026-12-21, ADR 0015 amendment)
-Supersedes the original "save schema v2" Phase 1: Items are server-authoritative (R-3, R-6).
+### Phase 1 — Save schema v2 and Item Location (client + server validation)
+| # | Step | Reqs | Verification | Rollback |
+|---|---|---|---|---|
+| 1.1 | `player_save.dart`: bump `currentPlayerSaveSchema` to 2; add required `outbox` section and Exchange Holding location; keep `forbidden` list | NFR-1,2,8 | `flutter test test/app/save/` — new tests reject v2 save missing `outbox`, reject Item in two locations | Client migration v1→v2 adds empty sections; follow `docs/local-save-migration.md` pattern |
+| 1.2 | New migration: `validate_player_save_shape` v2 accepting schema 2 and new sections; `validate_player_save_progression` v2: an owned Item may move between Pack, Outbox, Exchange Holding; may leave the save only if an Outbox action processed in this checkpoint accounts for it; Item in two locations rejected (`item_location_conflict`) | NFR-1,5 | Static migration test + local Supabase scenario (Phase 2.0 harness): move Item Pack→Outbox accepted; delete Item without Outbox action rejected `owned_item_removed`; duplicate location rejected | Additive function replacement; prior function body retained in migration history |
+| 1.3 | Local save migration v1→v2 in Sembast store on load | NFR-1 | Test: v1 fixture loads as v2 with empty Outbox; integrity recalculated | Backup rotation already exists (ADR 0012) |
+Exit: v2 saves round-trip local → checkpoint → fresh runtime restore (rule `shared-dto-schema-context-changes`).
 
-| # | Step | Reqs | Verification |
-|---|---|---|---|
-| 1.1 | Migration 110: `v3_item_custody(item_id pk, keeper_id, location in ('pack','exchange_holding','mail','spent'), mail_id)`; no row = Finder's Pack; RLS on, no grants — **done** | NFR-1,4 | `supabase/tests/friends_outbox_test.sql` |
-| 1.2 | `fetch_v3_pack_items` v2 Custody-aware — **done** | NFR-1 | Same pgTAP file (Pack assertions) |
-| 1.3 | Keeper-aware Identification: Identification and Discovery records name the identifying Keeper; Property Values selected only on the first Identification by any Keeper; a Keeper without Discovery sees the Item unidentified | FR-6, CONTEXT Identification | pgTAP + existing identification tests stay green |
-| 1.4 | Client Outbox section in the Player Save (pending actions with ids); Items referenced by pending actions hidden from local Pack projection | NFR-2 | `flutter test` Outbox unit tests |
-Exit: existing Pack and Identification behavior unchanged for Items never moved (regression suites green).
 ### Phase 2 — Social schema and Mailbox Address
 | # | Step | Reqs | Verification |
 |---|---|---|---|
-| 2.0 | Local Supabase scenario harness: pgTAP files in `supabase/tests/` run by `supabase test db` against a database with every migration applied; CI job `Database scenarios` in `.github/workflows/ci.yml` — **done** | all server | `supabase test db` passes locally |
-| 2.1 | Migration 109 `supabase/migrations/109_friends_social_schema.sql`: `v3_mailbox_addresses`, `v3_friendships` (canonical pair, step, ended_at history), `v3_blocks`, `v3_mail` (status, posted/resolved timestamps, UTC orb day, idempotent `outbox_action_id`); RLS on; no `anon`/`authenticated` grants — **done** | NFR-4,9,10 | `supabase/tests/friends_social_schema_test.sql` (14 assertions) passes |
-| 2.2 | RPCs `get_my_mailbox_address()`, `regenerate_mailbox_address()` (security definer, actor from `auth.uid()`) — **done** | FR-1 | Same pgTAP file: format, idempotent read, regenerate retires old, one active per Player, anon denied |
+| 2.0 | Establish a local Supabase SQL scenario harness (`supabase start` + `supabase db reset` + scripted RPC calls as two auth users). None exists today; current DB tests are static text checks | all server | Harness runs AS-1 skeleton locally |
+| 2.1 | Migration 109: `mailbox_addresses` (unique code, player, active, retired_at), `friendships` (canonical ordered pair, step 0–5, status, timestamps), `mail` (+ status history), `blocks`; RLS on; revoke `anon`/`authenticated` | NFR-4,9,10 | Static test asserts RLS + revokes; harness: authenticated user cannot `select` tables |
+| 2.2 | RPCs `get_my_mailbox_address()`, `regenerate_mailbox_address()` (security definer, actor from `auth.uid()`) | FR-1 | Harness: regenerate retires old; old code no longer resolves |
 
-### Phase 3 — Outbox submission RPC (revised 2026-12-21)
-Supersedes processing inside `accept_player_checkpoint` (R-7).
-
+### Phase 3 — Outbox processing in checkpoint acceptance
 | # | Step | Reqs | Verification |
 |---|---|---|---|
-| 3.1 | `submit_outbox_actions(p_actions jsonb)` security definer; per action idempotent by `outbox_action_id`; returns per-action result (posted / bounced with generic reason / replied) — **done** | NFR-2,3 | pgTAP: resubmission creates no duplicates |
-| 3.2 | Send rules (Friend Request, Step gates, daily Kindred Orb per UTC day, Step proposal Orb cost, Step 5 locked) — **done** | FR-2,5,8,9,10,19 | AS-2, AS-10 |
-| 3.3 | Item actions move Custody: send → location Mail; accept → receiver Pack; decline/expire/bounce → sender Pack; Exchange Holding place/withdraw — **done** | FR-6,11,13, NFR-1 | AS-4, AS-5 |
-| 3.4 | Replies: accept Friend Request forms Friendship (cap 100, Blocks); accept Step proposal raises Step and consumes Orbs; decline refunds; accept daily Orb mints a Kindred Orb Item for the receiver (receiver is Finder) — **done** | FR-6,10,17 | AS-1, AS-3, AS-9 |
-| 3.5 | Undeliverable returns hide unfriend/block — **done** | FR-7,16 | AS-6 |
+| 3.1 | Migration 110: `process_outbox_actions(actor, revision, outbox)` invoked inside new `accept_player_checkpoint` after validation and revision insert, same transaction; idempotent by action id | NFR-2,3 | Harness: re-submitting same checkpoint posts no duplicate Mail |
+| 3.2 | Send rules: Friend Request only to non-Friend non-blocked active address; other kinds require Friendship and Step (emoji ≥1, Items ≥2, Exchange ≥3); daily Kindred Orb unique per (sender, receiver, UTC date); Step proposal requires Orb cost and next Step ≤4 | FR-2,5,8,9,10,19 | AS-2, AS-10 |
+| 3.3 | Bounce: invalid action → `mail.status = bounced` + return delivery to sender with Items and generic reason | NFR-3, FR-7 | AS-6 |
+| 3.4 | Reply rules: accept/decline only for Mail addressed to actor and `posted`; accept Friend Request forms Friendship (cap check); accept Step proposal increments Step; accept Exchange checks requested Items in receiver's accepted Exchange Holding and that receiver's save releases them via Outbox; accept daily Orb mints Kindred Orb bound to published Base Item Version | FR-6,10,13,17, NFR-11 | AS-1, AS-3, AS-5, AS-9 |
+| 3.5 | Deliveries: each Item grant carries interaction id as receipt so `new_item_without_receipt` passes on the receiver's next upload | NFR-5 | AS-4, AS-7 |
+
 ### Phase 4 — Expiry, projections, content
 | # | Step | Reqs | Verification |
 |---|---|---|---|
-| 4.1 | `expire_v3_mail()` + `cron.schedule('expire-v3-mail', hourly)` in migration 110 — **done** | FR-6,10 | AS-4 in pgTAP |
-| 4.2 | Projection RPCs `fetch_friends()`, `fetch_friend_exchange_holding(friend)`, `fetch_friend_home_visit(friend)` reading server Custody and Home state (not saves, which contain map location); Step-gated; allowlisted fields only | FR-12,14, NFR-7 | AS-8: response JSON keys asserted against allowlist |
-| 4.3 | Kindred Orb (`orb:kindred_orb`) seeded and published as versioned content in migration 110 — **done** | FR-8, NFR-11 | Minted in pgTAP AS-2 |
+| 4.1 | Migration 111: `expire_mail()` + `cron.schedule` hourly; returns Items/Orbs | FR-6,10 | Harness with clock override: AS-4 |
+| 4.2 | Projection RPCs `fetch_friends()`, `fetch_friend_exchange_holding(friend)`, `fetch_friend_home_visit(friend)` reading Friend's latest accepted revision; Step-gated; allowlisted fields only | FR-12,14, NFR-7 | AS-8: response JSON keys asserted against allowlist |
+| 4.3 | Seed Kindred Orb Orb Type as versioned published content | FR-8, NFR-11 | Static migration test + harness mint binds version id |
 
 ### Phase 5 — Client friends slice
 | # | Step | Reqs | Verification |
 |---|---|---|---|
-| 5.1 | `lib/features/friends/domain/entities/friendship.dart`: `FriendshipStep` ladder (2/3/5/8/13, Step 5 unreleased), `Friendship`, `MailKind`, `MailStatus`, `canSendMail`, `friendCap` — **done** (Outbox action type waits on R-3 decision) | FR-2,5,9,17,19 | `test/features/friends/domain/friendship_test.dart` passes |
+| 5.1 | `lib/features/friends/domain`: Friendship, Mail, OutboxAction, StepLadder (costs 2/3/5/8/13) | FR-9 | Unit tests |
 | 5.2 | Application: Outbox commands (send, accept, decline, place/withdraw Exchange Holding) as atomic local save edits | NFR-1,2 | Unit tests: Item never in two places |
 | 5.3 | `reconcile` dispatch: delivery effect `kind` → friends reducer (grant Items with receipt evidence, return Items, Friendship updates) | NFR-5 | `test/app/save/checkpoint_sync_coordinator_test.dart` extension |
 | 5.4 | Data: Supabase gateway for projections and Mailbox Address | FR-1,12,14 | Fake-gateway tests |
@@ -230,9 +227,6 @@ Independent ownership: Phase 2–4 (server, migrations) and Phase 5.1–5.2, 5.5
 | R-3 Checkpoint gate cutover state | Outbox depends on the save owning Items | **Verified 2026-12-21: not cut over.** Pack is read from the server via `fetch_v3_pack_items` (`lib/main.dart:159-161`, `lib/features/pack/data/repositories/supabase_pack_repository.dart:94`); the local save's `pack` is a projection written from the working set (`lib/app/readiness/client_working_set.dart:79-91`); checkpoints upload (`lib/app/readiness/app_readiness.dart:401`) but do not own Items; `docs/local-save-migration.md:3` says production cutover prepared but not deployed and rollout step 4 (cut direct mutation grants) is pending (`:59`) | Decision needed: complete local-save cutover first, or supersede ADR 0015 with a server-authoritative Item move | Jeremy | **Yes — Phases 1, 3, 5.2** |
 | R-4 Save schema bump | Old clients | `currentPlayerSaveSchema = 1` (`player_save.dart:5`) | Server accepts v1 and v2 during rollout | Impl | Phase 1 |
 | R-5 Free text deferred | Feature gap | ADR 0014 | Step 5 locked (FR-19) | Jeremy | No |
-| R-6 Server Items are immutable rows (resolved: Custody, decision #36) | Item movement impossible without core Item model change | `v3_limit_item_identification_mutation` trigger rejects any `v3_items` update except the Identification projection, so `user_id` and `status` cannot change; Discovery, Identification commits, property values and journal entries reference `(id, user_id, …)` with `ON UPDATE RESTRICT` (live `\d public.v3_items` on local DB) | Decision needed: Item transfer model (custody record, re-issue, or ownership change) | Jeremy | **Yes — all Item movement** |
-| R-7 Checkpoint gate rejects Items without receipts | Outbox riding checkpoints would stall | `validate_player_save_progression` rejects new Pack Items lacking receipt evidence (migration 106 `:133-145`) while `ClientWorkingSetStore.save` writes no evidence (`lib/app/readiness/client_working_set.dart:95-110`), so later checkpoints are rejected after any new acquisition (inferred from code; production not queried) | With option A, flush the Outbox through its own idempotent RPC against server-owned Items instead of the checkpoint | Impl | No (resolved by transport) |
-| R-8 Item RPCs still check the Finder | Merge blocker: a Finder can still examine or identify an Item they gave away; a Keeper cannot examine or identify a received Item | `examine_v3_item`, `identify_v3_item` (both overloads), `prepare_v3_item_identification` select `item.user_id = v_user_id`; journal entries, Identification commits and property values reference `(id, user_id, …)` of the Finder | Mitigated for merge: `v3_friends_item_mail_enabled()` returns false, so Mail with Items and Exchange Proposals bounce `not_yet_available`; Phase 1.3 implements Keeper-aware examination/Identification and flips the gate | Impl | No (gate); Yes for enabling Item Mail |
 | U-1 Final confirmation of round-2 summary and ADR 0015 | Authority | Resolved: "execute next steps" + Plannotator approval | — | Jeremy | No |
 | U-2 Outbox action and delivery effect JSON contracts | Parallel work | Not designed | Define in Phase 1 issue | Impl | Phase 3/5 |
 | U-3 Home Module composition (where Mailbox/Exchange Holding live in Home domain) | Domain fit | `CONTEXT.md` Home Module kinds unresolved | Grill Home Modules or scope to these two | Jeremy | Phase 5 |
@@ -279,15 +273,6 @@ All entries 2026-12-21 (exact minutes not recorded), source: this Claude Code se
 | 30 | Jeremy: "execute next steps" (write ADR 0015, ship docs, draft Outcome Contract issue); PRD approved in Plannotator review (👍 on Phase 0.1). PRD moved from gitignored `.agents/discovery/` to `docs/prd-friends-system.md` so it can be committed | Authorizes docs and issue draft, not implementation | C | #29 pending state |
 | 31 | Jeremy: "approved, execute the prd"; Outcome Contract #617 marked approved with defaults (Nickname in save, cap 100, 8-char Crockford base32 address) | Authorizes implementation within #617 scope | C | — |
 | 32 | Pre-implementation R-3 check found Item authority still server-side; stop condition in #617 triggered; implementation paused pending decision | #617 stop condition | **Pending** | — |
-| 33 | Jeremy did not yet choose an Item-movement option ("i don't understand the tradeoffs"); approved building decision-independent parts now | Keep progress while decision is explained | C | — |
-| 34 | Jeremy chose **A: Outbox, server moves Items** after plain-language tradeoffs (vs finishing local-save cutover first, vs online-only) | Offline-capable, unblocked, fits server Item authority | C | ADR 0015 "rides save upload" transport (amendment pending) |
-| 35 | Agent found R-6 (immutable `v3_items`) and R-7 (checkpoint gate rejects receipt-less Items); paused Item movement for a transfer-model decision | #617 stop condition: domain change to core Item model | Resolved by #36–38 | — |
-| 36 | Jeremy chose **Custody**: Item keeps identity and Finder; Custody records current Keeper and Item Location | Same animal keeps its story | C | Re-issue, owner rewrite |
-| 37 | Jeremy: "species knowledge is owned by the player, not the item"; then chose: a Keeper without Discovery sees the Item unidentified and identifies it for own Discovery and XP; Property Values never re-rolled | Player-owned knowledge | C | — |
-| 38 | Never-identified Items can be mailed; first identifying Keeper rolls Property Values | — | C | — |
-| 39 | Jeremy asked for simple English in questions ("what is a 'find'?") | Use glossary terms and plain words | C | — |
-| 41 | Jeremy: "ship it" for PR #618; agent gated Item Mail off (R-8) so the merge ships no known defect | Safe partial release; no client UI yet | C (ship) / agent safeguard | — |
-| 40 | Agent moved Outbox transport from checkpoint upload to `submit_outbox_actions` RPC (R-7) within option A | Checkpoints reject receipt-less Items | Agent decision, recorded in ADR 0015 amendment | ADR 0015 original transport |
 
 ## 8. Work log
 
@@ -298,10 +283,6 @@ All entries 2026-12-21 (exact minutes not recorded), source: this Claude Code se
 | 2026-12-21T18:51-04:00 | Claude | `/prd` invocation: inspected save core, migration 106, Home slice, tests, authority docs; wrote this PRD | PRD written; no implementation | This file | source-observed |
 | 2026-12-21T18:58-04:00 | Claude | Wrote ADR 0015; Jeremy approved PRD in Plannotator (Brave); moved PRD to `docs/` | ADR Accepted, PRD Approved | ADR 0015 file, Plannotator decision `approved` | source-observed |
 | 2026-12-21T19:04-04:00 | Claude | Issue #617 approval recorded; PR #616 Test failed on docs authority contract (PRD unregistered in `test/documentation/authority_contract_test.dart`), fixed; R-3 verified not cut over; implementation stopped | Blocked on decision | CI run 50919888626, files cited in R-3 | source-observed |
-| 2026-12-21T19:10-04:00 | Claude | Jeremy authorized decision-independent work. Implemented Phase 2.0–2.2 and 5.1 on `feat/friends-system`; `supabase test db` 14/14, friends + save + documentation Flutter tests pass, `flutter analyze` clean, EAC no diagnostics. pgTAP `throws_ok` as `anon` segfaulted local Postgres 17.6; replaced with `has_function_privilege` check | Phase 2 and 5.1 done locally; Item-movement phases still blocked | Branch `feat/friends-system` | source-observed |
-| 2026-12-21T19:12-04:00 | Claude | Opened draft PR #618; Jeremy chose option A; inspected `v3_items` and found R-6/R-7 | Item movement paused for transfer-model decision | PR #618, local DB schema | source-observed |
-| 2026-12-21T19:22-04:00 | Claude | Implemented migration 110 (Custody, Outbox RPC, Mail lifecycle, Kindred Orb, expiry, Custody-aware Pack); amended ADR 0015; glossary Finder/Keeper and Keeper Identification. `supabase db reset` applies 1–110 cleanly; `supabase test db` 48/48 (AS-1–AS-6, AS-9, AS-10) | Phases 1.1–1.2, 3, 4.1, 4.3 done locally | Branch `feat/friends-system` | source-observed |
-| 2026-12-21T19:45-04:00 | Claude | Jeremy: "ship it". Added Item Mail gate (R-8 mitigation), `supabase test db` 49/49; marked PR #618 ready and merged after CI | Shipping server foundation with Item Mail off | PR #618 | source-observed |
 
 ## 9. Sources and coverage check
 
